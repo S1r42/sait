@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#161618">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Словарь — DE · TR · EN</title>
+
+    <!-- Шрифт Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        graphite: {
+                            bg: '#161618',
+                            surface: '#1f1f23',
+                            hover: '#28282e',
+                            border: '#2c2c32',
+                            text: '#ececef',
+                            muted: '#8e8e9c',
+                            accent: '#6366f1',
+                            accentHover: '#818cf8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            overscroll-behavior-x: none;
+            overscroll-behavior-y: none;
+            touch-action: pan-y;
+            background-color: #161618;
+            color: #ececef;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .word-wrap-safe {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            min-width: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Размытие для режима самопроверки */
+        .translation-blurred {
+            filter: blur(6px);
+            user-select: none;
+            transition: filter 0.2s ease;
+        }
+        .translation-blurred:hover {
+            filter: blur(0px);
+        }
+        .translation-revealed {
+            filter: blur(0px);
+            transition: filter 0.2s ease;
+        }
+
+        /* 3D-карточки */
+        .perspective-1000 { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .animate-spin-fast { animation: spin 0.7s linear infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center selection:bg-graphite-accent/30 selection:text-graphite-text">
+
+    <!-- Главный контейнер -->
+    <div class="w-full max-w-2xl min-h-screen flex flex-col bg-graphite-bg relative pb-16 overflow-x-hidden">
+
+        <!-- Верхняя панель -->
+        <header class="sticky top-0 z-30 bg-graphite-bg/92 backdrop-blur-md border-b border-graphite-border px-4 pt-3 pb-3">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-graphite-surface border border-graphite-border flex items-center justify-center text-graphite-accent">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base font-semibold tracking-tight text-graphite-text leading-none">Словарь</h1>
+                            <!-- Индикатор автосохранения / синхронизации -->
+                            <button id="sync-status-btn" type="button" title="Нажми для принудительной синхронизации" class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-graphite-surface border border-graphite-border text-[10px] text-graphite-muted hover:text-graphite-text transition">
+                                <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                <span id="sync-label">Сохранено</span>
+                            </button>
+                        </div>
+                        <p id="header-subtitle" class="text-[11px] text-graphite-muted mt-1">Немецкий → Русский</p>
+                    </div>
+                </div>
+
+                <!-- Инструменты: Карточки, Квиз, Самопроверка, Настройки -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-flashcards" title="Карточки (3D)" class="p-2.5 rounded-xl bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-graphite-muted hover:text-graphite-text transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                    </button>
+                    <button id="btn-quiz" title="Квиз (Тест)" class="p-2.5 rounded-xl bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-graphite-muted hover:text-graphite-text transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/>
+                        </svg>
+                    </button>
+                    <button id="btn-blur" title="Самопроверка (скрыть переводы)" class="p-2.5 rounded-xl bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-graphite-muted hover:text-graphite-text transition active:scale-95">
+                        <svg id="icon-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <svg id="icon-eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
+                        </svg>
+                    </button>
+                    <button id="btn-settings" title="Настройки и синхронизация" class="p-2.5 rounded-xl bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-graphite-muted hover:text-graphite-text transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Вкладки 3 языков -->
+            <div class="grid grid-cols-3 gap-1.5 p-1 bg-graphite-surface rounded-xl border border-graphite-border">
+                <button data-lang="de" class="lang-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition">
+                    <span>DE</span>
+                    <span class="hidden sm:inline">Немецкий</span>
+                    <span id="count-de" class="text-[10px] px-1.5 py-0.5 rounded-md bg-graphite-bg/70 tabular-nums">0</span>
+                </button>
+                <button data-lang="tr" class="lang-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition">
+                    <span>TR</span>
+                    <span class="hidden sm:inline">Турецкий</span>
+                    <span id="count-tr" class="text-[10px] px-1.5 py-0.5 rounded-md bg-graphite-bg/70 tabular-nums">0</span>
+                </button>
+                <button data-lang="en" class="lang-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition">
+                    <span>EN</span>
+                    <span class="hidden sm:inline">Английский</span>
+                    <span id="count-en" class="text-[10px] px-1.5 py-0.5 rounded-md bg-graphite-bg/70 tabular-nums">0</span>
+                </button>
+            </div>
+
+            <!-- Компактная шкала прогресса -->
+            <div class="mt-2.5 flex items-center gap-2.5">
+                <div class="flex-1 h-1.5 bg-graphite-surface rounded-full overflow-hidden border border-graphite-border/60">
+                    <div id="progress-bar" class="h-full bg-emerald-500/80 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="progress-text" class="text-[10px] text-graphite-muted tabular-nums shrink-0">Выучено 0 / 0</span>
+            </div>
+        </header>
+
+        <!-- Блок добавления слова -->
+        <section class="px-4 pt-3.5 pb-2">
+            <form id="add-word-form" class="flex flex-col gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <!-- Переключатель направления: DE→RU / RU→DE -->
+                    <button
+                        type="button"
+                        id="btn-toggle-dir"
+                        title="Переключить направление перевода"
+                        class="shrink-0 h-[46px] px-2.5 rounded-xl bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-[11px] font-semibold text-graphite-text flex items-center justify-center gap-1 transition active:scale-95 tabular-nums"
+                    >
+                        <span id="dir-label">DE → RU</span>
+                    </button>
+
+                    <!-- Основное поле ввода -->
+                    <div class="relative flex-1 min-w-0">
+                        <input
+                            type="text"
+                            id="word-input"
+                            placeholder="Введите слово на немецком..."
+                            autocomplete="off"
+                            autocorrect="off"
+                            spellcheck="false"
+                            class="w-full h-[46px] bg-graphite-surface hover:bg-graphite-hover focus:bg-graphite-hover text-graphite-text placeholder-graphite-muted text-sm rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none pl-3 pr-8 transition"
+                        >
+                        <button type="button" id="btn-clear-input" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 text-graphite-muted hover:text-graphite-text">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Кнопка сбоку для показа поля «Свой перевод» -->
+                    <button
+                        type="button"
+                        id="btn-toggle-manual"
+                        title="Вписать свой перевод вручную"
+                        class="shrink-0 w-[44px] h-[46px] rounded-xl bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-graphite-muted hover:text-graphite-text flex items-center justify-center transition active:scale-95"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
+                        </svg>
+                    </button>
+
+                    <!-- Кнопка Добавить -->
+                    <button
+                        type="submit"
+                        id="btn-add"
+                        class="shrink-0 h-[46px] px-3.5 rounded-xl bg-graphite-accent hover:bg-graphite-accentHover text-white text-sm font-medium flex items-center justify-center gap-1 transition active:scale-95 disabled:opacity-60"
+                    >
+                        <span id="add-btn-text">+</span>
+                        <svg id="add-btn-spinner" class="w-4 h-4 animate-spin-fast hidden" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Скрытое поле «Свой перевод» (открывается только по кнопке ✎) -->
+                <div id="manual-trans-wrap" class="hidden items-center gap-2">
+                    <input
+                        type="text"
+                        id="manual-trans-input"
+                        placeholder="Свой перевод (если нужен точный вариант)..."
+                        autocomplete="off"
+                        class="w-full bg-graphite-surface focus:bg-graphite-hover text-graphite-text placeholder-graphite-muted/70 text-xs rounded-xl border border-graphite-accent/50 focus:border-graphite-accent focus:outline-none px-3.5 py-2.5 transition"
+                    >
+                </div>
+            </form>
+        </section>
+
+        <!-- Поиск по обоим языкам и фильтры -->
+        <section class="px-4 py-2 flex flex-col gap-2.5">
+            <div class="relative">
+                <svg class="w-4 h-4 text-graphite-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                </svg>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Поиск по оригиналу или русскому переводу..."
+                    class="w-full bg-graphite-surface/70 focus:bg-graphite-surface text-graphite-text placeholder-graphite-muted text-xs rounded-xl border border-graphite-border focus:border-graphite-muted/60 focus:outline-none pl-9 pr-8 py-2.5 transition"
+                >
+                <button type="button" id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-graphite-muted hover:text-graphite-text">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Чипы фильтров -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button data-filter="all" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0">Все</button>
+                    <button data-filter="starred" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0">★ Сложные</button>
+                    <button data-filter="learning" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0">Учу</button>
+                    <button data-filter="learned" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0">Выучено</button>
+                </div>
+                <span id="shown-counter" class="text-[11px] text-graphite-muted tabular-nums shrink-0">0 слов</span>
+            </div>
+        </section>
+
+        <!-- Заголовок таблицы -->
+        <div class="px-4 mt-1">
+            <div class="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-center gap-1.5 px-2.5 py-2 text-[11px] font-medium text-graphite-muted uppercase tracking-wider border-b border-graphite-border">
+                <div class="text-center">#</div>
+                <div id="col-foreign-title" class="truncate">Немецкий</div>
+                <div class="truncate">Русский</div>
+                <div class="text-right">Действия</div>
+            </div>
+        </div>
+
+        <!-- Список слов -->
+        <main id="word-list" class="flex-1 px-4 divide-y divide-graphite-border/60">
+            <!-- Рендерится динамически -->
+        </main>
+
+        <!-- Пустое состояние -->
+        <div id="empty-state" class="hidden flex-1 flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-graphite-surface border border-graphite-border flex items-center justify-center text-graphite-muted mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                </svg>
+            </div>
+            <p id="empty-title" class="text-sm font-medium text-graphite-text">Пока нет слов</p>
+            <p id="empty-desc" class="text-xs text-graphite-muted mt-1 max-w-xs">Введите незнакомое слово выше — перевод на русский подставится автоматически.</p>
+        </div>
+
+    </div>
+
+    <!-- Модальное окно: 3D Карточки -->
+    <div id="modal-flashcards" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm bg-graphite-surface border border-graphite-border rounded-2xl p-5 shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-semibold text-graphite-text">Карточки</h2>
+                    <p id="fc-progress" class="text-xs text-graphite-muted tabular-nums">1 из 10</p>
+                </div>
+                <button id="close-flashcards" class="p-1.5 rounded-lg text-graphite-muted hover:text-graphite-text hover:bg-graphite-hover transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Настройки сессии карточек -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <select id="fc-filter" class="bg-graphite-bg text-graphite-text text-xs rounded-lg border border-graphite-border px-2.5 py-1.5 focus:outline-none">
+                    <option value="learning">На повторении</option>
+                    <option value="starred">★ Сложные</option>
+                    <option value="all">Все слова</option>
+                </select>
+                <button id="fc-direction-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-xs text-graphite-muted hover:text-graphite-text transition">
+                    <span id="fc-direction-label">DE → RU</span>
+                </button>
+            </div>
+
+            <!-- 3D Карточка -->
+            <div id="fc-card-container" class="perspective-1000 w-full h-56 cursor-pointer mb-4">
+                <div id="fc-card-inner" class="relative w-full h-full transition-transform duration-500 preserve-3d">
+                    <!-- Лицевая сторона -->
+                    <div class="absolute inset-0 backface-hidden bg-graphite-bg border border-graphite-border rounded-2xl p-6 flex flex-col items-center justify-center text-center">
+                        <span id="fc-front-lang" class="text-[11px] uppercase tracking-wider text-graphite-muted mb-2">Немецкий</span>
+                        <p id="fc-front-text" class="text-2xl font-semibold text-graphite-text break-words max-w-full"></p>
+                        <button id="fc-speak-btn" type="button" class="mt-4 p-2.5 rounded-full bg-graphite-surface hover:bg-graphite-hover border border-graphite-border text-graphite-muted hover:text-graphite-text transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+                            </svg>
+                        </button>
+                        <span class="absolute bottom-3 text-[11px] text-graphite-muted/60">Нажми, чтобы перевернуть</span>
+                    </div>
+                    <!-- Обратная сторона -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-graphite-bg border border-graphite-accent/40 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
+                        <span id="fc-back-lang" class="text-[11px] uppercase tracking-wider text-graphite-accent mb-2">Русский</span>
+                        <p id="fc-back-text" class="text-2xl font-semibold text-graphite-text break-words max-w-full"></p>
+                        <div id="fc-mastery-dots" class="mt-4 flex items-center gap-1.5"></div>
+                        <span class="absolute bottom-3 text-[11px] text-graphite-muted/60">Нажми, чтобы вернуть</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопки интервального повторения -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="fc-btn-repeat" class="py-3 rounded-xl bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-sm font-medium text-graphite-text transition active:scale-95">
+                    Сложно / Повторить
+                </button>
+                <button id="fc-btn-know" class="py-3 rounded-xl bg-graphite-accent hover:bg-graphite-accentHover text-sm font-medium text-white transition active:scale-95">
+                    Знаю ✓
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Квиз (Тест) -->
+    <div id="modal-quiz" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm bg-graphite-surface border border-graphite-border rounded-2xl p-5 shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-base font-semibold text-graphite-text">Квиз (Тест)</h2>
+                    <p id="quiz-score-label" class="text-xs text-graphite-muted tabular-nums">Счёт: 0 / 0</p>
+                </div>
+                <button id="close-quiz" class="p-1.5 rounded-lg text-graphite-muted hover:text-graphite-text hover:bg-graphite-hover transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="bg-graphite-bg border border-graphite-border rounded-2xl p-5 text-center mb-4">
+                <span id="quiz-lang-label" class="text-[11px] uppercase tracking-wider text-graphite-muted">Выберите перевод</span>
+                <p id="quiz-question" class="text-xl font-semibold text-graphite-text mt-1.5 break-words"></p>
+            </div>
+
+            <div id="quiz-options" class="flex flex-col gap-2">
+                <!-- 4 варианта ответа -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Настройки, Синхронизация и DeepL -->
+    <div id="modal-settings" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4">
+        <div class="w-full max-w-md bg-graphite-surface border-t sm:border border-graphite-border rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold text-graphite-text">Настройки</h2>
+                <button id="close-settings" class="p-1.5 rounded-lg text-graphite-muted hover:text-graphite-text hover:bg-graphite-hover transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 1. Облачная синхронизация (ПК <-> Телефон) -->
+            <div class="space-y-3 pb-4 border-b border-graphite-border">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-graphite-muted">Синхронизация (ПК ↔ Телефон)</span>
+                    <span id="sync-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-graphite-bg border border-graphite-border text-graphite-muted">Локально</span>
+                </div>
+                <p class="text-xs text-graphite-muted leading-relaxed">
+                    Введи те же данные на ПК и в APK на телефоне — слова будут автоматически перекидываться в обе стороны.
+                </p>
+
+                <div class="grid grid-cols-3 gap-1.5 p-1 bg-graphite-bg rounded-xl border border-graphite-border">
+                    <button type="button" data-sync-provider="none" class="sync-provider-tab py-1.5 rounded-lg text-xs font-medium transition">Выкл</button>
+                    <button type="button" data-sync-provider="gist" class="sync-provider-tab py-1.5 rounded-lg text-xs font-medium transition">GitHub Gist</button>
+                    <button type="button" data-sync-provider="worker" class="sync-provider-tab py-1.5 rounded-lg text-xs font-medium transition">CF Worker</button>
+                </div>
+
+                <!-- Поля GitHub Gist -->
+                <div id="sync-fields-gist" class="hidden space-y-2.5">
+                    <div>
+                        <label class="block text-xs text-graphite-muted mb-1">GitHub Token (право gist)</label>
+                        <input type="password" id="input-gist-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-graphite-bg text-graphite-text placeholder-graphite-muted/50 text-xs rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none px-3 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-graphite-muted mb-1">Gist ID (оставь пустым и нажми «Создать»)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="input-gist-id" placeholder="a1b2c3d4e5f6..." class="flex-1 bg-graphite-bg text-graphite-text placeholder-graphite-muted/50 text-xs rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none px-3 py-2.5">
+                            <button type="button" id="btn-create-gist" class="shrink-0 px-3 py-2 rounded-xl bg-graphite-hover hover:bg-graphite-border text-xs font-medium text-graphite-text border border-graphite-border transition">
+                                Создать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Поля Cloudflare Worker -->
+                <div id="sync-fields-worker" class="hidden space-y-2.5">
+                    <div>
+                        <label class="block text-xs text-graphite-muted mb-1">Cloudflare Worker URL</label>
+                        <input type="url" id="input-worker-url" placeholder="https://my-dict.username.workers.dev" class="w-full bg-graphite-bg text-graphite-text placeholder-graphite-muted/50 text-xs rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none px-3 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-graphite-muted mb-1">Секретный ключ (Secret Key)</label>
+                        <input type="password" id="input-worker-secret" placeholder="Твой пароль для доступа" class="w-full bg-graphite-bg text-graphite-text placeholder-graphite-muted/50 text-xs rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none px-3 py-2.5">
+                    </div>
+                </div>
+
+                <button type="button" id="btn-sync-now" class="hidden w-full py-2 rounded-xl bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-xs font-medium text-graphite-text transition">
+                    Синхронизировать сейчас
+                </button>
+            </div>
+
+            <!-- 2. Переводчик (DeepL) -->
+            <div class="space-y-3 py-4 border-b border-graphite-border">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-graphite-muted">Переводчик (DeepL / Авто)</span>
+                    <span id="engine-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-graphite-bg border border-graphite-border text-graphite-muted">Google + MyMemory</span>
+                </div>
+                <p class="text-xs text-graphite-muted leading-relaxed">
+                    По умолчанию работает бесплатный перевод без ключей. Если задан Cloudflare Worker выше, он может использоваться и как прокси для DeepL.
+                </p>
+                <div>
+                    <label class="block text-xs text-graphite-muted mb-1">DeepL API Free Key (опционально)</label>
+                    <input type="password" id="input-deepl-key" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx" class="w-full bg-graphite-bg text-graphite-text placeholder-graphite-muted/50 text-xs rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none px-3 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-xs text-graphite-muted mb-1">CORS-прокси URL для DeepL (опционально)</label>
+                    <input type="url" id="input-deepl-proxy" placeholder="https://your-worker.workers.dev/?url=" class="w-full bg-graphite-bg text-graphite-text placeholder-graphite-muted/50 text-xs rounded-xl border border-graphite-border focus:border-graphite-accent focus:outline-none px-3 py-2.5">
+                </div>
+            </div>
+
+            <!-- 3. Резервная копия -->
+            <div class="space-y-2.5 py-4 border-b border-graphite-border">
+                <span class="text-xs font-semibold uppercase tracking-wider text-graphite-muted">Экспорт и импорт</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-export-json" class="py-2.5 px-3 rounded-xl bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-xs font-medium text-graphite-text transition">
+                        Экспорт JSON
+                    </button>
+                    <label class="py-2.5 px-3 rounded-xl bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-xs font-medium text-graphite-text text-center cursor-pointer transition">
+                        Импорт JSON
+                        <input type="file" id="input-import-json" accept=".json" class="hidden">
+                    </label>
+                </div>
+                <button id="btn-export-csv" class="w-full py-2.5 px-3 rounded-xl bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-xs font-medium text-graphite-muted hover:text-graphite-text transition">
+                    Экспорт текущего языка в CSV (Excel)
+                </button>
+            </div>
+
+            <!-- 4. Очистка -->
+            <div class="pt-4">
+                <button id="btn-clear-lang" class="w-full py-2.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-medium text-red-400 transition">
+                    Очистить все слова в текущем языке
+                </button>
+                <div id="confirm-clear-box" class="hidden mt-2 p-3 rounded-xl bg-graphite-bg border border-red-500/30 flex items-center justify-between gap-2">
+                    <span class="text-xs text-red-300">Точно удалить всё?</span>
+                    <div class="flex gap-1.5">
+                        <button id="btn-cancel-clear" class="px-3 py-1.5 rounded-lg bg-graphite-surface text-xs text-graphite-text">Отмена</button>
+                        <button id="btn-confirm-clear" class="px-3 py-1.5 rounded-lg bg-red-500 text-xs text-white font-medium">Удалить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Всплывающие уведомления (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-graphite-surface border border-graphite-border text-xs font-medium text-graphite-text shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2 whitespace-nowrap">
+        Уведомление
+    </div>
+
+    <script>
+        /**
+         * Конфигурация языков и ключей хранилища
+         */
+        const LANG_CONFIG = {
+            de: { name: 'Немецкий', short: 'DE', placeholder: 'Введите слово на немецком...', tts: 'de-DE', deepl: 'DE' },
+            tr: { name: 'Турецкий', short: 'TR', placeholder: 'Введите слово на турецком...', tts: 'tr-TR', deepl: 'TR' },
+            en: { name: 'Английский', short: 'EN', placeholder: 'Введите слово на английском...', tts: 'en-US', deepl: 'EN' }
+        };
+
+        const STORAGE_KEY_WORDS = 'lexicon_words_v2';
+        const STORAGE_KEY_STATE = 'lexicon_state_v2';
+
+        let words = []; // { id, lang, word, translation, starred, mastery (0..3), learned, createdAt, updatedAt, deleted }
+        let state = {
+            activeLang: 'de',
+            inputReverse: false, // false: DE/TR/EN -> RU, true: RU -> DE/TR/EN
+            filter: 'all', // 'all' | 'starred' | 'learning' | 'learned'
+            search: '',
+            blurMode: false,
+            deeplKey: '',
+            deeplProxy: '',
+            syncProvider: 'none', // 'none' | 'gist' | 'worker'
+            gistToken: '',
+            gistId: '',
+            workerUrl: '',
+            workerSecret: ''
+        };
+
+        // Состояние карточек
+        let fcQueue = [];
+        let fcIndex = 0;
+        let fcFlipped = false;
+        let fcReverse = false; // false: Foreign -> RU, true: RU -> Foreign
+
+        // Состояние квиза
+        let quizPool = [];
+        let quizCurrent = null;
+        let quizCorrect = 0;
+        let quizTotal = 0;
+        let quizLocked = false;
+
+        // Таймеры
+        let toastTimer = null;
+        let syncPushTimer = null;
+        let isSyncing = false;
+
+        /**
+         * Инициализация приложения
+         */
+        function init() {
+            loadData();
+            bindEvents();
+            updateUI();
+
+            // Автосинхронизация при запуске, если настроена
+            if (isCloudSyncConfigured()) {
+                syncWithCloud(false);
+            }
+        }
+
+        function loadData() {
+            try {
+                // Миграция со старого ключа v1, если v2 пуст
+                const savedWords = localStorage.getItem(STORAGE_KEY_WORDS) || localStorage.getItem('lexicon_words_v1');
+                if (savedWords) {
+                    const parsed = JSON.parse(savedWords);
+                    if (Array.isArray(parsed)) {
+                        words = parsed.map(w => ({
+                            id: w.id || genId(),
+                            lang: w.lang || 'de',
+                            word: w.word || '',
+                            translation: w.translation || '',
+                            starred: Boolean(w.starred),
+                            mastery: typeof w.mastery === 'number' ? w.mastery : (w.learned ? 3 : 0),
+                            learned: Boolean(w.learned),
+                            createdAt: w.createdAt || Date.now(),
+                            updatedAt: w.updatedAt || w.createdAt || Date.now(),
+                            deleted: Boolean(w.deleted)
+                        }));
+                    }
+                }
+
+                const savedState = localStorage.getItem(STORAGE_KEY_STATE) || localStorage.getItem('lexicon_state_v1');
+                if (savedState) {
+                    const parsedState = JSON.parse(savedState);
+                    state = { ...state, ...parsedState, search: '' };
+                }
+            } catch (e) {
+                console.error('Ошибка чтения localStorage:', e);
+            }
+        }
+
+        /**
+         * Автоматическое сохранение при любом действии + отложенная отправка в облако
+         */
+        function saveData(triggerCloudPush = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY_WORDS, JSON.stringify(words));
+                localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify({
+                    activeLang: state.activeLang,
+                    inputReverse: state.inputReverse,
+                    filter: state.filter,
+                    blurMode: state.blurMode,
+                    deeplKey: state.deeplKey,
+                    deeplProxy: state.deeplProxy,
+                    syncProvider: state.syncProvider,
+                    gistToken: state.gistToken,
+                    gistId: state.gistId,
+                    workerUrl: state.workerUrl,
+                    workerSecret: state.workerSecret
+                }));
+                setSyncIndicator('saved', 'Сохранено');
+
+                if (triggerCloudPush && isCloudSyncConfigured()) {
+                    clearTimeout(syncPushTimer);
+                    setSyncIndicator('pending', 'Ожидание...');
+                    syncPushTimer = setTimeout(() => syncWithCloud(true), 1500);
+                }
+            } catch (e) {
+                setSyncIndicator('error', 'Ошибка');
+                showToast('Ошибка сохранения в память устройства');
+            }
+        }
+
+        function genId() {
+            return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        }
+
+        function setSyncIndicator(status, label) {
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-label');
+            text.textContent = label;
+            dot.className = 'w-1.5 h-1.5 rounded-full';
+            if (status === 'saved' || status === 'synced') {
+                dot.classList.add('bg-emerald-400');
+            } else if (status === 'pending' || status === 'syncing') {
+                dot.classList.add('bg-amber-400', 'animate-pulse');
+            } else {
+                dot.classList.add('bg-red-400');
+            }
+        }
+
+        /**
+         * Автоперевод в обе стороны: DeepL (опционально) -> Google Translate -> MyMemory
+         */
+        async function translateWord(text, sourceLang, targetLang) {
+            const cleanText = text.trim();
+            if (!cleanText) return '';
+
+            const toDeepLCode = (code) => {
+                if (code === 'ru') return 'RU';
+                return LANG_CONFIG[code] ? LANG_CONFIG[code].deepl : code.toUpperCase();
+            };
+
+            // 1. DeepL API Free (если задан ключ)
+            if (state.deeplKey && state.deeplKey.trim().length > 5) {
+                try {
+                    const deeplUrl = 'https://api-free.deepl.com/v2/translate';
+                    let proxyBase = state.deeplProxy.trim();
+                    if (!proxyBase && state.syncProvider === 'worker' && state.workerUrl.trim()) {
+                        proxyBase = state.workerUrl.trim().replace(/\/$/, '') + '/?url=';
+                    }
+                    const targetUrl = proxyBase ? proxyBase + encodeURIComponent(deeplUrl) : deeplUrl;
+
+                    const params = new URLSearchParams();
+                    params.append('text', cleanText);
+                    params.append('source_lang', toDeepLCode(sourceLang));
+                    params.append('target_lang', toDeepLCode(targetLang));
+
+                    const res = await fetch(targetUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `DeepL-Auth-Key ${state.deeplKey.trim()}`,
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: params.toString()
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.translations && data.translations[0] && data.translations[0].text) {
+                            return data.translations[0].text;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('DeepL недоступен, переключаюсь на Google Translate...');
+                }
+            }
+
+            // 2. Google Translate (бесплатный эндпоинт)
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(cleanText)}`;
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && Array.isArray(data[0])) {
+                        const translated = data[0].map(item => item[0]).join('');
+                        if (translated) return translated;
+                    }
+                }
+            } catch (err) {
+                console.warn('Google Translate недоступен, пробую MyMemory...');
+            }
+
+            // 3. MyMemory API (резерв)
+            try {
+                const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText)}&langpair=${sourceLang}|${targetLang}`;
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.responseData && data.responseData.translatedText) {
+                        return data.responseData.translatedText;
+                    }
+                }
+            } catch (err) {
+                console.warn('MyMemory недоступен');
+            }
+
+            return null;
+        }
+
+        /**
+         * Добавление слова (поддерживает прямой и обратный ввод RU -> DE/TR/EN)
+         */
+        async function handleAddWord(e) {
+            e.preventDefault();
+            const wordInput = document.getElementById('word-input');
+            const manualInput = document.getElementById('manual-trans-input');
+            const manualWrap = document.getElementById('manual-trans-wrap');
+            const toggleManualBtn = document.getElementById('btn-toggle-manual');
+            const rawText = wordInput.value.trim();
+            const manualTrans = manualInput.value.trim();
+            if (!rawText) return;
+
+            const btn = document.getElementById('btn-add');
+            const btnText = document.getElementById('add-btn-text');
+            const spinner = document.getElementById('add-btn-spinner');
+
+            btn.disabled = true;
+            btnText.classList.add('hidden');
+            spinner.classList.remove('hidden');
+
+            try {
+                const sourceLang = state.inputReverse ? 'ru' : state.activeLang;
+                const targetLang = state.inputReverse ? state.activeLang : 'ru';
+
+                let translated = manualTrans;
+                let offlineFallback = false;
+
+                if (!translated) {
+                    translated = await translateWord(rawText, sourceLang, targetLang);
+                    if (!translated) {
+                        translated = 'Нет сети (нажми для ввода)';
+                        offlineFallback = true;
+                    }
+                }
+
+                // Всегда храним иностранное слово в `word` (левая колонка), а русское в `translation` (правая)
+                const foreignWord = state.inputReverse ? translated : rawText;
+                const russianTranslation = state.inputReverse ? rawText : translated;
+
+                const now = Date.now();
+                words.unshift({
+                    id: genId(),
+                    lang: state.activeLang,
+                    word: foreignWord,
+                    translation: russianTranslation,
+                    starred: false,
+                    mastery: 0,
+                    learned: false,
+                    createdAt: now,
+                    updatedAt: now,
+                    deleted: false
+                });
+
+                saveData(true);
+                wordInput.value = '';
+                manualInput.value = '';
+                manualWrap.classList.add('hidden');
+                manualWrap.classList.remove('flex');
+                toggleManualBtn.classList.remove('border-graphite-accent', 'text-graphite-accent');
+                document.getElementById('btn-clear-input').classList.add('hidden');
+                updateUI();
+
+                if (offlineFallback) {
+                    showToast('Добавлено офлайн — нажми на перевод для правки');
+                }
+            } finally {
+                btn.disabled = false;
+                btnText.classList.remove('hidden');
+                spinner.classList.add('hidden');
+                wordInput.focus();
+            }
+        }
+
+        /**
+         * Озвучка слова
+         */
+        function speakWord(text, langCode) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Озвучка не поддерживается браузером');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = LANG_CONFIG[langCode].tts;
+            utterance.rate = 0.92;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function getActiveWords(lang = state.activeLang) {
+            return words.filter(w => !w.deleted && w.lang === lang);
+        }
+
+        /**
+         * Обновление интерфейса
+         */
+        function updateUI() {
+            const cfg = LANG_CONFIG[state.activeLang];
+
+            document.getElementById('header-subtitle').textContent = state.inputReverse
+                ? `Русский → ${cfg.name}`
+                : `${cfg.name} → Русский`;
+            document.getElementById('dir-label').textContent = state.inputReverse
+                ? `RU → ${cfg.short}`
+                : `${cfg.short} → RU`;
+            document.getElementById('btn-toggle-dir').classList.toggle('border-graphite-accent', state.inputReverse);
+            document.getElementById('btn-toggle-dir').classList.toggle('text-graphite-accent', state.inputReverse);
+            document.getElementById('word-input').placeholder = state.inputReverse
+                ? `Слово на русском → ${cfg.name}...`
+                : cfg.placeholder;
+            document.getElementById('col-foreign-title').textContent = cfg.name;
+
+            // Счётчики на вкладках
+            ['de', 'tr', 'en'].forEach(lang => {
+                document.getElementById(`count-${lang}`).textContent = getActiveWords(lang).length;
+            });
+
+            // Прогресс-бар
+            const langWords = getActiveWords();
+            const learnedCount = langWords.filter(w => w.learned).length;
+            const pct = langWords.length > 0 ? Math.round((learnedCount / langWords.length) * 100) : 0;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `Выучено ${learnedCount} / ${langWords.length}`;
+
+            // Активная вкладка языка
+            document.querySelectorAll('.lang-tab').forEach(tab => {
+                const isActive = tab.dataset.lang === state.activeLang;
+                tab.classList.toggle('bg-graphite-hover', isActive);
+                tab.classList.toggle('text-graphite-text', isActive);
+                tab.classList.toggle('shadow-sm', isActive);
+                tab.classList.toggle('text-graphite-muted', !isActive);
+            });
+
+            // Чипы фильтров
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                const isActive = chip.dataset.filter === state.filter;
+                chip.classList.toggle('bg-graphite-hover', isActive);
+                chip.classList.toggle('border-graphite-muted/50', isActive);
+                chip.classList.toggle('text-graphite-text', isActive);
+                chip.classList.toggle('bg-transparent', !isActive);
+                chip.classList.toggle('border-graphite-border', !isActive);
+                chip.classList.toggle('text-graphite-muted', !isActive);
+            });
+
+            // Кнопка самопроверки
+            const btnBlur = document.getElementById('btn-blur');
+            const eyeOpen = document.getElementById('icon-eye-open');
+            const eyeClosed = document.getElementById('icon-eye-closed');
+            btnBlur.classList.toggle('border-graphite-accent', state.blurMode);
+            btnBlur.classList.toggle('text-graphite-accent', state.blurMode);
+            eyeOpen.classList.toggle('hidden', state.blurMode);
+            eyeClosed.classList.toggle('hidden', !state.blurMode);
+
+            // Бейджи в настройках
+            const engineBadge = document.getElementById('engine-badge');
+            engineBadge.textContent = (state.deeplKey && state.deeplKey.trim().length > 5) ? 'DeepL + Резерв' : 'Google + MyMemory';
+
+            const syncBadge = document.getElementById('sync-mode-badge');
+            if (state.syncProvider === 'gist') syncBadge.textContent = 'GitHub Gist';
+            else if (state.syncProvider === 'worker') syncBadge.textContent = 'CF Worker';
+            else syncBadge.textContent = 'Локально';
+
+            renderWordList();
+        }
+
+        /**
+         * Рендер списка слов
+         */
+        function renderWordList() {
+            const listEl = document.getElementById('word-list');
+            const emptyEl = document.getElementById('empty-state');
+            const counterEl = document.getElementById('shown-counter');
+            const query = state.search.trim().toLowerCase();
+
+            const filtered = getActiveWords().filter(w => {
+                if (state.filter === 'starred' && !w.starred) return false;
+                if (state.filter === 'learning' && w.learned) return false;
+                if (state.filter === 'learned' && !w.learned) return false;
+                if (query) {
+                    const inWord = w.word.toLowerCase().includes(query);
+                    const inTrans = w.translation.toLowerCase().includes(query);
+                    if (!inWord && !inTrans) return false;
+                }
+                return true;
+            });
+
+            counterEl.textContent = `${filtered.length} ${pluralizeWords(filtered.length)}`;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                document.getElementById('empty-title').textContent = query ? 'Ничего не найдено' : 'Пока нет слов';
+                document.getElementById('empty-desc').textContent = query
+                    ? 'Попробуй изменить запрос или фильтр.'
+                    : 'Введите незнакомое слово выше — перевод на русский подставится автоматически.';
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = '';
+
+            filtered.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-center gap-1.5 px-2.5 py-3 hover:bg-graphite-surface/60 transition';
+
+                // 1. Номер
+                const numCol = document.createElement('div');
+                numCol.className = 'text-center text-xs text-graphite-muted tabular-nums select-none';
+                numCol.textContent = index + 1;
+
+                // 2. Иностранное слово + озвучка + inline-редактирование
+                const foreignCol = document.createElement('div');
+                foreignCol.className = 'flex items-center gap-1 min-w-0';
+
+                const speakBtn = document.createElement('button');
+                speakBtn.type = 'button';
+                speakBtn.title = 'Озвучить';
+                speakBtn.className = 'shrink-0 p-1 rounded-md text-graphite-muted/70 hover:text-graphite-text hover:bg-graphite-hover transition active:scale-90';
+                speakBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/></svg>`;
+                speakBtn.addEventListener('click', () => speakWord(item.word, item.lang));
+
+                const wordSpan = document.createElement('span');
+                wordSpan.className = `word-wrap-safe text-sm font-medium leading-snug cursor-pointer rounded px-1 -mx-1 hover:bg-graphite-hover/70 transition ${item.learned ? 'text-graphite-muted line-through decoration-graphite-muted/40' : 'text-graphite-text'}`;
+                wordSpan.textContent = item.word;
+                wordSpan.title = 'Нажми, чтобы изменить слово';
+                wordSpan.addEventListener('click', () => startInlineEdit(foreignCol, item, 'word'));
+
+                foreignCol.appendChild(speakBtn);
+                foreignCol.appendChild(wordSpan);
+
+                // 3. Перевод на русский + inline-редактирование + снятие размытия
+                const transCol = document.createElement('div');
+                transCol.className = 'min-w-0';
+
+                const transSpan = document.createElement('span');
+                transSpan.className = `word-wrap-safe block text-sm leading-snug cursor-pointer rounded px-1 -mx-1 hover:bg-graphite-hover/70 transition ${item.learned ? 'text-graphite-muted' : 'text-graphite-text/90'} ${state.blurMode ? 'translation-blurred' : ''}`;
+                transSpan.textContent = item.translation;
+                transSpan.title = state.blurMode ? 'Нажми, чтобы открыть' : 'Нажми, чтобы изменить перевод';
+                transSpan.addEventListener('click', () => {
+                    if (state.blurMode && transSpan.classList.contains('translation-blurred')) {
+                        transSpan.classList.remove('translation-blurred');
+                        transSpan.classList.add('translation-revealed');
+                        return;
+                    }
+                    startInlineEdit(transCol, item, 'translation');
+                });
+                transCol.appendChild(transSpan);
+
+                // 4. Действия: Звезда, Индикатор статуса (точка), Удалить
+                const actionCol = document.createElement('div');
+                actionCol.className = 'flex items-center justify-end gap-0.5';
+
+                // Избранное (сложное слово)
+                const starBtn = document.createElement('button');
+                starBtn.type = 'button';
+                starBtn.title = item.starred ? 'Убрать из сложных' : 'Отметить как сложное';
+                starBtn.className = `p-1.5 rounded-lg transition active:scale-90 ${item.starred ? 'text-amber-400' : 'text-graphite-muted/40 hover:text-amber-300'}`;
+                starBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="${item.starred ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/></svg>`;
+                starBtn.addEventListener('click', () => {
+                    item.starred = !item.starred;
+                    item.updatedAt = Date.now();
+                    saveData(true);
+                    updateUI();
+                });
+
+                // Статус изучения (точка: серая = новое, жёлтая = в процессе, зелёная = выучено)
+                const masteryBtn = document.createElement('button');
+                masteryBtn.type = 'button';
+                masteryBtn.title = item.learned ? 'Выучено (нажми, чтобы вернуть)' : 'Отметить как выученное';
+                masteryBtn.className = 'p-1.5 rounded-lg hover:bg-graphite-hover transition active:scale-90 flex items-center justify-center';
+                const dotColor = item.learned ? 'bg-emerald-400' : (item.mastery > 0 ? 'bg-amber-400' : 'bg-graphite-muted/40');
+                masteryBtn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${dotColor}"></span>`;
+                masteryBtn.addEventListener('click', () => {
+                    item.learned = !item.learned;
+                    item.mastery = item.learned ? 3 : 0;
+                    item.updatedAt = Date.now();
+                    saveData(true);
+                    updateUI();
+                });
+
+                // Удалить (мягкое удаление с tombstone для облачной синхронизации)
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.title = 'Удалить';
+                deleteBtn.className = 'p-1.5 rounded-lg text-graphite-muted/50 hover:text-red-400 hover:bg-red-500/10 transition active:scale-90';
+                deleteBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+                deleteBtn.addEventListener('click', () => {
+                    item.deleted = true;
+                    item.updatedAt = Date.now();
+                    saveData(true);
+                    updateUI();
+                    showToast('Слово удалено');
+                });
+
+                actionCol.appendChild(starBtn);
+                actionCol.appendChild(masteryBtn);
+                actionCol.appendChild(deleteBtn);
+
+                row.appendChild(numCol);
+                row.appendChild(foreignCol);
+                row.appendChild(transCol);
+                row.appendChild(actionCol);
+                listEl.appendChild(row);
+            });
+        }
+
+        /**
+         * Inline-редактирование слова или перевода (автосохранение по Enter / blur)
+         */
+        function startInlineEdit(container, item, field) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = item[field];
+            input.className = 'w-full bg-graphite-bg text-graphite-text text-sm rounded-lg border border-graphite-accent px-2 py-1 focus:outline-none';
+
+            const finish = () => {
+                const val = input.value.trim();
+                if (val && val !== item[field]) {
+                    item[field] = val;
+                    item.updatedAt = Date.now();
+                    saveData(true);
+                }
+                updateUI();
+            };
+
+            input.addEventListener('blur', finish);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') input.blur();
+                if (e.key === 'Escape') updateUI();
+            });
+
+            container.innerHTML = '';
+            container.appendChild(input);
+            input.focus();
+            input.select();
+        }
+
+        /**
+         * 3D Карточки с интервальным повторением
+         */
+        function openFlashcards() {
+            const modal = document.getElementById('modal-flashcards');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            buildFlashcardQueue();
+        }
+
+        function buildFlashcardQueue() {
+            const filterVal = document.getElementById('fc-filter').value;
+            let pool = getActiveWords();
+            if (filterVal === 'learning') pool = pool.filter(w => !w.learned);
+            else if (filterVal === 'starred') pool = pool.filter(w => w.starred);
+
+            if (pool.length === 0) {
+                closeFlashcards();
+                showToast('Нет слов для выбранного фильтра');
+                return;
+            }
+
+            fcQueue = pool.slice().sort(() => Math.random() - 0.5);
+            fcIndex = 0;
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            if (fcIndex >= fcQueue.length) {
+                closeFlashcards();
+                showToast('Сессия карточек завершена!');
+                return;
+            }
+            const item = fcQueue[fcIndex];
+            const cfg = LANG_CONFIG[item.lang];
+            fcFlipped = false;
+
+            document.getElementById('fc-card-inner').classList.remove('rotate-y-180');
+            document.getElementById('fc-progress').textContent = `${fcIndex + 1} из ${fcQueue.length}`;
+            document.getElementById('fc-direction-label').textContent = fcReverse ? `RU → ${cfg.short}` : `${cfg.short} → RU`;
+
+            document.getElementById('fc-front-lang').textContent = fcReverse ? 'Русский' : cfg.name;
+            document.getElementById('fc-front-text').textContent = fcReverse ? item.translation : item.word;
+            document.getElementById('fc-back-lang').textContent = fcReverse ? cfg.name : 'Русский';
+            document.getElementById('fc-back-text').textContent = fcReverse ? item.word : item.translation;
+
+            document.getElementById('fc-speak-btn').classList.toggle('hidden', fcReverse);
+
+            // Точки прогресса слова (0..3)
+            const dotsEl = document.getElementById('fc-mastery-dots');
+            dotsEl.innerHTML = '';
+            for (let i = 1; i <= 3; i++) {
+                const dot = document.createElement('span');
+                dot.className = `w-2 h-2 rounded-full ${item.mastery >= i ? 'bg-emerald-400' : 'bg-graphite-border'}`;
+                dotsEl.appendChild(dot);
+            }
+        }
+
+        function closeFlashcards() {
+            document.getElementById('modal-flashcards').classList.add('hidden');
+            document.getElementById('modal-flashcards').classList.remove('flex');
+        }
+
+        /**
+         * Квиз (Тест с 4 вариантами)
+         */
+        function openQuiz() {
+            const pool = getActiveWords();
+            if (pool.length < 4) {
+                showToast('Для теста нужно минимум 4 слова в этом языке');
+                return;
+            }
+            quizPool = pool;
+            quizCorrect = 0;
+            quizTotal = 0;
+            document.getElementById('modal-quiz').classList.remove('hidden');
+            document.getElementById('modal-quiz').classList.add('flex');
+            nextQuizQuestion();
+        }
+
+        function nextQuizQuestion() {
+            quizLocked = false;
+            document.getElementById('quiz-score-label').textContent = `Счёт: ${quizCorrect} / ${quizTotal}`;
+            quizCurrent = quizPool[Math.floor(Math.random() * quizPool.length)];
+            document.getElementById('quiz-question').textContent = quizCurrent.word;
+
+            // 3 случайных неправильных варианта + 1 правильный
+            const distractors = quizPool
+                .filter(w => w.id !== quizCurrent.id)
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 3);
+
+            const options = [quizCurrent, ...distractors].sort(() => Math.random() - 0.5);
+            const optionsEl = document.getElementById('quiz-options');
+            optionsEl.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full py-3 px-4 rounded-xl bg-graphite-bg hover:bg-graphite-hover border border-graphite-border text-sm text-left text-graphite-text transition active:scale-[0.98]';
+                btn.textContent = opt.translation;
+                btn.addEventListener('click', () => {
+                    if (quizLocked) return;
+                    quizLocked = true;
+                    quizTotal++;
+                    if (opt.id === quizCurrent.id) {
+                        quizCorrect++;
+                        btn.classList.add('border-emerald-500', 'bg-emerald-500/15', 'text-emerald-300');
+                    } else {
+                        btn.classList.add('border-red-500', 'bg-red-500/15', 'text-red-300');
+                        // Подсветить правильный
+                        Array.from(optionsEl.children).forEach(child => {
+                            if (child.textContent === quizCurrent.translation) {
+                                child.classList.add('border-emerald-500', 'bg-emerald-500/15', 'text-emerald-300');
+                            }
+                        });
+                    }
+                    document.getElementById('quiz-score-label').textContent = `Счёт: ${quizCorrect} / ${quizTotal}`;
+                    setTimeout(nextQuizQuestion, 900);
+                });
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function closeQuiz() {
+            document.getElementById('modal-quiz').classList.add('hidden');
+            document.getElementById('modal-quiz').classList.remove('flex');
+        }
+
+        /**
+         * Экспорт / Импорт
+         */
+        function exportJSON() {
+            const active = words.filter(w => !w.deleted);
+            downloadFile(JSON.stringify(active, null, 2), `slovar_backup_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+            showToast('Резервная копия JSON сохранена');
+        }
+
+        function exportCSV() {
+            const langWords = getActiveWords();
+            if (langWords.length === 0) {
+                showToast('Нет слов для экспорта');
+                return;
+            }
+            const rows = [['#', LANG_CONFIG[state.activeLang].name, 'Русский', 'Сложное', 'Статус']];
+            langWords.forEach((w, i) => {
+                rows.push([
+                    i + 1,
+                    `"${w.word.replace(/"/g, '""')}"`,
+                    `"${w.translation.replace(/"/g, '""')}"`,
+                    w.starred ? 'Да' : 'Нет',
+                    w.learned ? 'Выучено' : 'Учу'
+                ]);
+            });
+            const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            downloadFile(csv, `slovar_${state.activeLang}_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV файл сохранён');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-2'), 2500);
+        }
+
+        function pluralizeWords(n) {
+            const m10 = n % 10, m100 = n % 100;
+            if (m10 === 1 && m100 !== 11) return 'слово';
+            if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'слова';
+            return 'слов';
+        }
+
+        /**
+         * Отображение полей провайдера синхронизации в настройках
+         */
+        function updateSyncSettingsUI() {
+            document.querySelectorAll('.sync-provider-tab').forEach(tab => {
+                const isActive = tab.dataset.syncProvider === state.syncProvider;
+                tab.classList.toggle('bg-graphite-hover', isActive);
+                tab.classList.toggle('text-graphite-text', isActive);
+                tab.classList.toggle('text-graphite-muted', !isActive);
+            });
+            document.getElementById('sync-fields-gist').classList.toggle('hidden', state.syncProvider !== 'gist');
+            document.getElementById('sync-fields-worker').classList.toggle('hidden', state.syncProvider !== 'worker');
+            document.getElementById('btn-sync-now').classList.toggle('hidden', state.syncProvider === 'none');
+        }
+
+        /**
+         * Привязка всех событий
+         */
+        function bindEvents() {
+            document.getElementById('add-word-form').addEventListener('submit', handleAddWord);
+
+            // Переключение направления перевода (DE/TR/EN -> RU  <->  RU -> DE/TR/EN)
+            document.getElementById('btn-toggle-dir').addEventListener('click', () => {
+                state.inputReverse = !state.inputReverse;
+                saveData(false);
+                updateUI();
+                document.getElementById('word-input').focus();
+            });
+
+            // Показать / скрыть поле «Свой перевод» по кнопке с карандашом
+            document.getElementById('btn-toggle-manual').addEventListener('click', () => {
+                const wrap = document.getElementById('manual-trans-wrap');
+                const btn = document.getElementById('btn-toggle-manual');
+                const isHidden = wrap.classList.contains('hidden');
+                wrap.classList.toggle('hidden', !isHidden);
+                wrap.classList.toggle('flex', isHidden);
+                btn.classList.toggle('border-graphite-accent', isHidden);
+                btn.classList.toggle('text-graphite-accent', isHidden);
+                if (isHidden) {
+                    document.getElementById('manual-trans-input').focus();
+                } else {
+                    document.getElementById('manual-trans-input').value = '';
+                }
+            });
+
+            const wordInput = document.getElementById('word-input');
+            const clearInputBtn = document.getElementById('btn-clear-input');
+            wordInput.addEventListener('input', () => clearInputBtn.classList.toggle('hidden', !wordInput.value));
+            clearInputBtn.addEventListener('click', () => {
+                wordInput.value = '';
+                clearInputBtn.classList.add('hidden');
+                wordInput.focus();
+            });
+
+            // Вкладки языков
+            document.querySelectorAll('.lang-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    state.activeLang = tab.dataset.lang;
+                    saveData(false);
+                    updateUI();
+                });
+            });
+
+            // Поиск
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('btn-clear-search');
+            searchInput.addEventListener('input', () => {
+                state.search = searchInput.value;
+                clearSearchBtn.classList.toggle('hidden', !searchInput.value);
+                renderWordList();
+            });
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                state.search = '';
+                clearSearchBtn.classList.add('hidden');
+                renderWordList();
+            });
+
+            // Фильтры
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    state.filter = chip.dataset.filter;
+                    saveData(false);
+                    updateUI();
+                });
+            });
+
+            // Самопроверка
+            document.getElementById('btn-blur').addEventListener('click', () => {
+                state.blurMode = !state.blurMode;
+                saveData(false);
+                updateUI();
+            });
+
+            // Кнопка статуса синхронизации в шапке
+            document.getElementById('sync-status-btn').addEventListener('click', () => {
+                if (isCloudSyncConfigured()) {
+                    syncWithCloud(true);
+                } else {
+                    showToast('Локальное автосохранение активно. Облако можно включить в настройках');
+                }
+            });
+
+            // Автосинхронизация при возврате во вкладку / приложение
+            window.addEventListener('focus', () => { if (isCloudSyncConfigured()) syncWithCloud(false); });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && isCloudSyncConfigured()) syncWithCloud(false);
+            });
+
+            // Карточки
+            document.getElementById('btn-flashcards').addEventListener('click', openFlashcards);
+            document.getElementById('close-flashcards').addEventListener('click', closeFlashcards);
+            document.getElementById('fc-filter').addEventListener('change', buildFlashcardQueue);
+            document.getElementById('fc-direction-btn').addEventListener('click', () => {
+                fcReverse = !fcReverse;
+                renderFlashcard();
+            });
+            document.getElementById('fc-card-container').addEventListener('click', (e) => {
+                if (e.target.closest('#fc-speak-btn')) return;
+                fcFlipped = !fcFlipped;
+                document.getElementById('fc-card-inner').classList.toggle('rotate-y-180', fcFlipped);
+            });
+            document.getElementById('fc-speak-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const current = fcQueue[fcIndex];
+                if (current) speakWord(current.word, current.lang);
+            });
+            document.getElementById('fc-btn-repeat').addEventListener('click', () => {
+                const current = fcQueue[fcIndex];
+                if (current) {
+                    current.mastery = 0;
+                    current.learned = false;
+                    current.updatedAt = Date.now();
+                    fcQueue.push(current); // Вернуть в конец текущей сессии
+                    saveData(true);
+                    updateUI();
+                }
+                fcIndex++;
+                renderFlashcard();
+            });
+            document.getElementById('fc-btn-know').addEventListener('click', () => {
+                const current = fcQueue[fcIndex];
+                if (current) {
+                    current.mastery = Math.min(3, (current.mastery || 0) + 1);
+                    if (current.mastery >= 3) current.learned = true;
+                    current.updatedAt = Date.now();
+                    saveData(true);
+                    updateUI();
+                }
+                fcIndex++;
+                renderFlashcard();
+            });
+
+            // Квиз
+            document.getElementById('btn-quiz').addEventListener('click', openQuiz);
+            document.getElementById('close-quiz').addEventListener('click', closeQuiz);
+
+            // Настройки (автосохранение полей при вводе!)
+            const modalSettings = document.getElementById('modal-settings');
+            document.getElementById('btn-settings').addEventListener('click', () => {
+                document.getElementById('input-gist-token').value = state.gistToken || '';
+                document.getElementById('input-gist-id').value = state.gistId || '';
+                document.getElementById('input-worker-url').value = state.workerUrl || '';
+                document.getElementById('input-worker-secret').value = state.workerSecret || '';
+                document.getElementById('input-deepl-key').value = state.deeplKey || '';
+                document.getElementById('input-deepl-proxy').value = state.deeplProxy || '';
+                document.getElementById('confirm-clear-box').classList.add('hidden');
+                updateSyncSettingsUI();
+                modalSettings.classList.remove('hidden');
+                modalSettings.classList.add('flex');
+            });
+            document.getElementById('close-settings').addEventListener('click', () => {
+                modalSettings.classList.add('hidden');
+                modalSettings.classList.remove('flex');
+            });
+            modalSettings.addEventListener('click', (e) => {
+                if (e.target === modalSettings) {
+                    modalSettings.classList.add('hidden');
+                    modalSettings.classList.remove('flex');
+                }
+            });
+
+            document.querySelectorAll('.sync-provider-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    state.syncProvider = tab.dataset.syncProvider;
+                    saveData(false);
+                    updateSyncSettingsUI();
+                    updateUI();
+                });
+            });
+
+            // Автосохранение всех инпутов настроек без кнопки "Сохранить"
+            const bindAutoSaveInput = (id, key) => {
+                document.getElementById(id).addEventListener('input', (e) => {
+                    state[key] = e.target.value.trim();
+                    saveData(false);
+                    updateUI();
+                });
+            };
+            bindAutoSaveInput('input-gist-token', 'gistToken');
+            bindAutoSaveInput('input-gist-id', 'gistId');
+            bindAutoSaveInput('input-worker-url', 'workerUrl');
+            bindAutoSaveInput('input-worker-secret', 'workerSecret');
+            bindAutoSaveInput('input-deepl-key', 'deeplKey');
+            bindAutoSaveInput('input-deepl-proxy', 'deeplProxy');
+
+            document.getElementById('btn-create-gist').addEventListener('click', createNewGist);
+            document.getElementById('btn-sync-now').addEventListener('click', () => syncWithCloud(true));
+
+            // Экспорт / Импорт
+            document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+            document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+            document.getElementById('input-import-json').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (Array.isArray(imported)) {
+                            const normalized = imported.map(w => ({
+                                id: w.id || genId(),
+                                lang: w.lang || 'de',
+                                word: w.word || '',
+                                translation: w.translation || '',
+                                starred: Boolean(w.starred),
+                                mastery: typeof w.mastery === 'number' ? w.mastery : (w.learned ? 3 : 0),
+                                learned: Boolean(w.learned),
+                                createdAt: w.createdAt || Date.now(),
+                                updatedAt: Date.now(),
+                                deleted: false
+                            }));
+                            words = mergeWordLists(words, normalized);
+                            saveData(true);
+                            updateUI();
+                            showToast(`Импортировано слов: ${normalized.length}`);
+                        } else {
+                            showToast('Неверный формат файла');
+                        }
+                    } catch {
+                        showToast('Ошибка чтения JSON');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Очистка текущего языка
+            document.getElementById('btn-clear-lang').addEventListener('click', () => {
+                document.getElementById('confirm-clear-box').classList.remove('hidden');
+            });
+            document.getElementById('btn-cancel-clear').addEventListener('click', () => {
+                document.getElementById('confirm-clear-box').classList.add('hidden');
+            });
+            document.getElementById('btn-confirm-clear').addEventListener('click', () => {
+                const now = Date.now();
+                words.forEach(w => {
+                    if (w.lang === state.activeLang && !w.deleted) {
+                        w.deleted = true;
+                        w.updatedAt = now;
+                    }
+                });
+                saveData(true);
+                updateUI();
+                document.getElementById('confirm-clear-box').classList.add('hidden');
+                modalSettings.classList.add('hidden');
+                modalSettings.classList.remove('flex');
+                showToast('Список очищен');
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
